@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import routes from "./routes";
 import { errorHandler } from "./middlewares/errorHandler";
+import { app } from "./app";
 
 const app = express();
 

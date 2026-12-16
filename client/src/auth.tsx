@@ -7,11 +7,20 @@ interface SessionUser {
   name: string;
   email: string;
   role: Role;
+  agencyId: number | null;
+}
+
+interface RegisterData {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
 }
 
 interface AuthValue {
   user: SessionUser | null;
   login: (email: string, password: string) => Promise<void>;
+  register: (data: RegisterData) => Promise<void>;
   logout: () => void;
 }
 
@@ -28,14 +37,18 @@ function loadUser(): SessionUser | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(loadUser);
 
-  async function login(email: string, password: string) {
-    const res = await api<{ token: string; user: SessionUser }>("/auth/login", {
-      method: "POST",
-      body: { email, password },
-    });
+  function startSession(res: { token: string; user: SessionUser }) {
     setToken(res.token);
     localStorage.setItem("user", JSON.stringify(res.user));
     setUser(res.user);
+  }
+
+  async function login(email: string, password: string) {
+    startSession(await api("/auth/login", { method: "POST", body: { email, password } }));
+  }
+
+  async function register(data: RegisterData) {
+    startSession(await api("/auth/register", { method: "POST", body: data }));
   }
 
   function logout() {
@@ -44,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

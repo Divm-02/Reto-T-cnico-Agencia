@@ -14,6 +14,17 @@ export async function login(req: Request, res: Response) {
 
   res.json({
     token: signToken(user.id, user.role),
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+  user: { id: user.id, name: user.name, email: user.email, role: user.role, agencyId: user.agencyId },
+  });
+}
+
+export async function register(req: Request, res: Response) {
+  const { password, ...data } = req.body;
+  const user = await prisma.user.create({
+    data: { ...data, role: "CLIENT", passwordHash: await bcrypt.hash(password, 10) },
+  });
+  res.status(201).json({
+    token: signToken(user.id, user.role),
+    user: { id: user.id, name: user.name, email: user.email, role: user.role, agencyId: null },
   });
 }
