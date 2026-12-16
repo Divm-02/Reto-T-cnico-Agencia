@@ -1,0 +1,89 @@
+# Citas de servicio multiagencia
+
+Sistema para que clientes de un grupo automotriz agenden citas de servicio en varias agencias. Cada agencia tiene su horario y capacidad por franja, y cada asesor gestiona solo las citas de su agencia.
+
+**Stack:** TypeScript, React + Tailwind, Node + Express, PostgreSQL, Prisma, Docker.
+
+## Levantarlo
+
+Con [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto:
+
+```bash
+docker compose up --build
+```
+
+Aplica migraciones y carga datos de prueba automáticamente.
+
+- App: http://localhost:5173
+- API: http://localhost:3000/api (salud: `/api/health`)
+
+Para empezar de cero: `docker compose down -v` y de nuevo el comando de arriba.
+
+## Usuarios de prueba
+
+Contraseña de todos: **`Password123`**
+
+| Rol | Correo | Alcance |
+|---|---|---|
+| Cliente | `cliente@test.com` | Agenda y ve sus citas (ya tiene un vehículo) |
+| Asesor | `asesor1@test.com` | Solo Agencia Centro |
+| Asesor | `asesor2@test.com` | Solo Agencia Río |
+| Asesor | `asesor3@test.com` | Solo Agencia Rosarito |
+| Admin | `admin@test.com` | Usuarios, roles y asignación de asesores |
+
+Quien se registra desde la pantalla de login siempre queda como Cliente.
+
+## Agencias de ejemplo
+
+| Agencia | Horario | Franja | Capacidad | Días |
+|---|---|---|---|---|
+| Centro | 09:00–18:00 | 60 min | 3 | L–V |
+| Río | 08:00–17:00 | 30 min | 2 | L–S |
+| Rosarito | 10:00–16:00 | 60 min | 1 | L–S |
+
+Zona horaria `America/Tijuana`; en la base las fechas se guardan en UTC.
+
+## Probarlo rápido
+
+1. Como cliente, agenda una cita en Agencia Centro.
+2. Como `asesor1@test.com`, confírmala, reprográmala y revisa su **Historial**.
+3. Como `asesor2@test.com`, comprueba que esa cita no aparece.
+
+## Pruebas automatizadas
+
+Vitest + Supertest contra PostgreSQL real:
+
+- `overbooking.test.ts`: 10 reservas simultáneas a una franja de capacidad 2; solo 2 tienen éxito.
+- `isolation.test.ts`: un asesor recibe `404` en citas de otra agencia y no puede modificarlas. También cubre confirmar, reprogramar, cancelar e historial.
+
+```bash
+docker compose up -d db
+cd server
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env
+npm install
+npx prisma migrate deploy
+npm test
+```
+
+## Decisiones clave
+
+- **No sobreventa:** agendar y reprogramar usan una transacción con `pg_advisory_xact_lock` por agencia y franja. Las peticiones a la misma franja se atienden en fila; solo cuentan las citas `PENDING` y `CONFIRMED`.
+- **Aislamiento:** la agencia del asesor sale de su sesión, nunca de la URL ni del body. Una cita ajena responde `404`, no `403`.
+- **Franjas calculadas:** no se guardan; se generan desde el horario de la agencia.
+- **Historial:** cada confirmación, reprogramación o cancelación guarda quién, cuándo y qué cambió.
+
+## Estado del alcance
+
+| Requisito | Estado |
+|---|---|
+| 3 agencias con horario y capacidad | Hecho |
+| Agendar sin sobreventa | Hecho y probado |
+| Asesor: confirmar, reprogramar, cancelar, historial | Hecho y probado |
+| Aislamiento entre agencias | Hecho y probado |
+| Un comando para levantar todo | Hecho |
+| Recordatorio simulado | Pendiente |
+| Taller simulado que falla o tarda | Pendiente |
+
+Decisiones completas y lo que quedó fuera: `DECISIONES.md` *(pendiente)*.
+
+> El `JWT_SECRET` por defecto en `docker-compose.yml` es solo para demo.
