@@ -11,6 +11,33 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mi_proyecto"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/mi_proyecto?schema=public
+      JWT_SECRET: ${JWT_SECRET:-secreto-solo-para-demo-cambialo-en-produccion}
+      REMINDER_LEAD_MINUTES: ${REMINDER_LEAD_MINUTES:-1440}
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  client:
+    build: ./client
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
 
 volumes:
   pgdata:

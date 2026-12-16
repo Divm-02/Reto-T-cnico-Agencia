@@ -1,6 +1,5 @@
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../auth";
-import { Card } from "../components/ui";
 
 export default function Home() {
   const { user } = useAuth();
